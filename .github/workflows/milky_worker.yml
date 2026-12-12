@@ -1,0 +1,61 @@
+name: Milky Cloud Worker
+
+on:
+  workflow_dispatch:
+    inputs:
+      task_id:
+        description: "Task ID"
+        required: false
+        default: ""
+      eph_pub:
+        description: "Ephemeral X25519 Public Key (Base64)"
+        required: true
+      wrap_iv:
+        description: "AES-GCM IV for wrapped key (Base64)"
+        required: true
+      wrapped_key:
+        description: "Wrapped AES-256 session key (Base64)"
+        required: true
+      payload_iv:
+        description: "AES-GCM IV for payload (Base64)"
+        required: true
+      payload_ct:
+        description: "Encrypted payload <=50KB (Base64)"
+        required: false
+        default: ""
+      file_id:
+        description: "Remote encrypted blob ID if >50KB"
+        required: false
+        default: ""
+
+jobs:
+  run-worker:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout worker code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Execute encrypted task in RAM
+        env:
+          MILKY_X25519_PRIV_KEY: ${{ secrets.MILKY_X25519_PRIV_KEY }}
+          INPUT_TASK_ID: ${{ inputs.task_id }}
+          INPUT_EPH_PUB: ${{ inputs.eph_pub }}
+          INPUT_WRAP_IV: ${{ inputs.wrap_iv }}
+          INPUT_WRAPPED_KEY: ${{ inputs.wrapped_key }}
+          INPUT_PAYLOAD_IV: ${{ inputs.payload_iv }}
+          INPUT_PAYLOAD_CT: ${{ inputs.payload_ct }}
+          INPUT_FILE_ID: ${{ inputs.file_id }}
+        run: python worker.py
+
+      - name: Wipe temporary workspace
+        if: always()
+        run: rm -rf /tmp/milky_* || true
