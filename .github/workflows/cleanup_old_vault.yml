@@ -1,0 +1,35 @@
+name: Milky Cleanup Vault (14 Months)
+
+on:
+  schedule:
+    # Chạy tự động mỗi Chủ Nhật lúc 03:00 UTC (10:00 sáng giờ VN)
+    - cron: "0 3 * * 0"
+  workflow_dispatch:
+    inputs:
+      months:
+        description: "Số tháng giữ file gốc (mặc định 14 tháng)"
+        required: false
+        default: "14"
+
+jobs:
+  cleanup-vault:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout worker code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Clean up files older than 14 months
+        env:
+          MILKY_NEON_DB_URL: ${{ secrets.MILKY_NEON_DB_URL }}
+          MILKY_DISCORD_WEBHOOK_URL: ${{ secrets.MILKY_DISCORD_WEBHOOK_URL }}
+          CLEANUP_MONTHS: ${{ inputs.months || '14' }}
+        run: python worker.py --cleanup-old-files
