@@ -1,0 +1,20 @@
+name: Cleanup Worker Logs
+
+on:
+  workflow_run:
+    workflows: ["Milky Cloud Worker"]
+    types: [completed]
+
+permissions:
+  actions: write
+
+jobs:
+  delete-logs:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Delete completed run logs
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+        run: |
+          curl -sS -X DELETE             -H "Accept: application/vnd.github+json"             -H "Authorization: Bearer $GH_TOKEN"             "https://api.github.com/repos/${{ github.repository }}/actions/runs/$RUN_ID/logs"
